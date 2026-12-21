@@ -1,0 +1,125 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>HELIX dự báo 27SS</title>
+<style>body{font:15px system-ui;margin:24px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}.w{overflow:auto}</style>
+<h1>Dự báo vải mùa 27SS</h1>
+<p><b>Dữ liệu giả lập, chỉ dùng cho đồ án môn học.</b></p>
+<p>Tổng kế hoạch: 69,037 kg. Tổng dự báo: 70,961 kg.
+Mô hình: Random Forest. Dự phòng: 1.7%.</p>
+<div class="w"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Mã hàng</th>
+      <th>Màu</th>
+      <th>Kế hoạch (kg)</th>
+      <th>Dự báo (kg)</th>
+      <th>Tồn (kg)</th>
+      <th>Mức an toàn (kg)</th>
+      <th>Gợi ý</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>H051</td>
+      <td>Grey HTR</td>
+      <td>12,730</td>
+      <td>12,794</td>
+      <td>4,173</td>
+      <td>13,014</td>
+      <td>THIẾU: đặt thêm khoảng 8,841 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H038</td>
+      <td>Off White</td>
+      <td>12,190</td>
+      <td>12,222</td>
+      <td>6,053</td>
+      <td>12,432</td>
+      <td>THIẾU: đặt thêm khoảng 6,379 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H051</td>
+      <td>Off White</td>
+      <td>7,777</td>
+      <td>8,141</td>
+      <td>5,048</td>
+      <td>8,281</td>
+      <td>THIẾU: đặt thêm khoảng 3,233 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H051</td>
+      <td>Navy</td>
+      <td>9,732</td>
+      <td>10,151</td>
+      <td>8,344</td>
+      <td>10,326</td>
+      <td>THIẾU: đặt thêm khoảng 1,982 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H038</td>
+      <td>Grey HTR</td>
+      <td>2,325</td>
+      <td>2,313</td>
+      <td>1,086</td>
+      <td>2,353</td>
+      <td>THIẾU: đặt thêm khoảng 1,267 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H038</td>
+      <td>Black</td>
+      <td>8,211</td>
+      <td>8,538</td>
+      <td>7,603</td>
+      <td>8,685</td>
+      <td>THIẾU: đặt thêm khoảng 1,082 kg (đã gồm dự phòng)</td>
+    </tr>
+    <tr>
+      <td>H038</td>
+      <td>Navy</td>
+      <td>7,073</td>
+      <td>7,362</td>
+      <td>7,536</td>
+      <td>7,489</td>
+      <td>ĐỦ: dư khoảng 174 kg, chưa cần đặt</td>
+    </tr>
+    <tr>
+      <td>H051</td>
+      <td>Black</td>
+      <td>8,999</td>
+      <td>9,440</td>
+      <td>11,293</td>
+      <td>9,602</td>
+      <td>ĐỦ: dư khoảng 1,853 kg, chưa cần đặt</td>
+    </tr>
+  </tbody>
+</table></div>
+<h2>Đánh giá mô hình (sai số càng thấp càng tốt)</h2><div class="w"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Mô hình</th>
+      <th>Sai số chọn mô hình (%)</th>
+      <th>Sai số kiểm tra 26FW (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Theo kế hoạch (không ML)</td>
+      <td>3.61</td>
+      <td>3.27</td>
+    </tr>
+    <tr>
+      <td>Trung bình lịch sử (không ML)</td>
+      <td>2.34</td>
+      <td>2.45</td>
+    </tr>
+    <tr>
+      <td>Hồi quy Ridge</td>
+      <td>1.21</td>
+      <td>1.26</td>
+    </tr>
+    <tr>
+      <td>Random Forest</td>
+      <td>1.18</td>
+      <td>1.22</td>
+    </tr>
+  </tbody>
+</table></div>

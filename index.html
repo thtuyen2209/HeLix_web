@@ -8,7 +8,7 @@
 -->
 <title>HELIX · Fabric Control</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="helix-build" content="2026-12-15.11">
+<meta name="helix-build" content="2026-12-21.3">
 <link rel="icon" href="https://nmh070403-ship-it.github.io/HELIX/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="https://nmh070403-ship-it.github.io/HELIX/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="https://nmh070403-ship-it.github.io/HELIX/icon-192.png">
@@ -475,7 +475,7 @@ window.HELIX_CONFIG={
 <div id="gate"></div>
 <nav id="nav" aria-label="Sections"><div id="navmain"></div><div id="navfoot"><button class="btn" id="so">Sign out</button></div></nav><button id="nt" aria-label="Toggle sidebar">‹</button>
 <main>
-<div class="top"><button class="btn menu" id="mb" aria-label="Open menu">Menu</button><div style="flex:1 1 220px"><h1 id="pt">Home</h1><p id="ps"></p></div><div id="act" style="display:flex;gap:8px;flex-wrap:wrap"></div><div id="pres" class="pr" hidden></div><span id="sync" class="sync" role="status" aria-live="polite"></span><button class="btn" id="xp" title="Download a copy of the current data that opens without signing in">Export web</button><button class="btn" id="xx" hidden title="Download this Summary sheet as Excel: FBO and TBO-PO tables">Export excel</button><button class="btn" id="bk" title="Download a backup of all data">Backup</button><button class="btn" id="sk" title="Change design style">Style</button><button class="btn" id="th">Light / Dark</button></div>
+<div class="top"><button class="btn menu" id="mb" aria-label="Open menu">Menu</button><div style="flex:1 1 220px"><h1 id="pt">Home</h1><p id="ps"></p></div><div id="act" style="display:flex;gap:8px;flex-wrap:wrap"></div><div id="pres" class="pr" hidden></div><span id="sync" class="sync" role="status" aria-live="polite"></span><button class="btn" id="fc">Forecast (demo)</button><button class="btn" id="an" title="Find cons or loss values that differ a lot from the usual">Check data</button><button class="btn" id="xp" title="Download a copy of the current data that opens without signing in">Export web</button><button class="btn" id="xx" hidden title="Download this Summary sheet as Excel: FBO and TBO-PO tables">Export excel</button><button class="btn" id="bk" title="Download a backup of all data">Backup</button><button class="btn" id="sk" title="Change design style">Style</button><button class="btn" id="th">Light / Dark</button></div>
 <div id="v"></div></main>
 <dialog id="dg" class="wide"><h2 id="dt" style="font-size:20px"></h2><form method="dialog" id="df" onsubmit="return false"></form></dialog>
 <script>
@@ -658,6 +658,39 @@ const CGBODY=[3,5,7,9,10,11,13,15],CGRIB=[4,6,8,12,14,16],CGCOLS=[3,4,5,6,7,8,9,
  OSJ=[0,6,7,8,9,10,11,12,13,14,15,16],PCSJ=[0,6,7,8,11,14];
 let XU={},CGX=null;
 function recalcAll(){try{cgRecalc();osRecalc()}catch(e){console.error('auto formulas',e)}}
+/* ===== Unusual cons / loss check (robust z-score, learns "normal" from the saved data) ===== */
+function findUnusual(DATA){
+ const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2},G={},out=[];
+ for(const k in DATA){const d=DATA[k];(d.rows||[]).forEach(r=>{if(!r||!r.T)return;for(const c in r.T)((r.T[c]||{}).t||[]).forEach(t=>{
+   const col=String((d.cols&&d.cols[c]&&d.cols[c][0])||'Column '+c),base={sheet:k,col,sales:r[0],po:r[1],qty:t[0]};
+   [['Cons',t[2],.2],['Loss %',Math.round((t[1]-1)*1000)/10,0]].forEach(([m,v,rel])=>{if(typeof v=='number'&&isFinite(v))(G[k+'|'+c+'|'+m]=G[k+'|'+c+'|'+m]||[]).push(Object.assign({m,v,rel},base))})})})}
+ let checked=0,skipped=0;
+ for(const key in G){const g=G[key];if(g.length<5){skipped+=g.length;continue}checked+=g.length;
+  const md=med(g.map(x=>x.v)),mad=med(g.map(x=>Math.abs(x.v-md)));
+  g.forEach(x=>{const diff=Math.abs(x.v-md),min=x.rel?Math.abs(md)*.05:1,limit=x.rel?Math.abs(md)*x.rel:5,
+    score=mad?.6745*diff/mad:(diff>limit?99:0);
+   if(score>3.5&&diff>min)out.push(Object.assign({usual:md,n:g.length,score},x))})}
+ return{out:out.sort((a,b)=>b.score-a.score),checked,skipped}}
+function showUnusual(){
+ const {out,checked,skipped}=findUnusual(DATA);
+ let dg=document.getElementById('andg');if(!dg){dg=document.createElement('dialog');dg.id='andg';dg.className='wide';document.body.appendChild(dg)}
+ const n=v=>+(+v).toFixed(4);
+ dg.innerHTML=`<h2 style="font-size:20px">Unusual cons / loss</h2><p>${checked} values checked, ${out.length} to review.${skipped?' '+skipped+' skipped (fewer than 5 values in that column).':''}</p>`+
+  (out.length?`<div class="tw" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Sheet</th><th>Fabric column</th><th>Sales #</th><th>PO</th><th>Garment qty</th><th>Check</th><th>Entered</th><th>Usual (median)</th></tr></thead><tbody>${out.map(x=>`<tr><td>${esc(x.sheet)}</td><td>${esc(x.col)}</td><td>${esc(x.sales)}</td><td>${esc(x.po)}</td><td>${esc(x.qty)}</td><td>${x.m}</td><td><b>${n(x.v)}</b></td><td>${n(x.usual)}</td></tr>`).join('')}</tbody></table></div>`:'')+
+  '<p><button class="btn p" type="button" id="anx">Close</button></p>';
+ dg.querySelector('#anx').onclick=()=>dg.close();dg.showModal()}
+document.getElementById('an').onclick=showUnusual;
+/* ===== Forecast demo: static results produced by helix_ml.py from SIMULATED data ===== */
+const FORECAST={"model": "Random Forest", "margin": 0.0172027310946663, "rows": [{"style": "H051", "color": "Grey HTR", "plan_kg": 12730.0, "forecast_kg": 12794.0, "stock_kg": 4173.0, "safe_kg": 13014.0, "goi_y": "THIẾU: đặt thêm khoảng 8,841 kg (đã gồm dự phòng)"}, {"style": "H038", "color": "Off White", "plan_kg": 12190.0, "forecast_kg": 12222.0, "stock_kg": 6053.0, "safe_kg": 12432.0, "goi_y": "THIẾU: đặt thêm khoảng 6,379 kg (đã gồm dự phòng)"}, {"style": "H051", "color": "Off White", "plan_kg": 7777.0, "forecast_kg": 8141.0, "stock_kg": 5048.0, "safe_kg": 8281.0, "goi_y": "THIẾU: đặt thêm khoảng 3,233 kg (đã gồm dự phòng)"}, {"style": "H051", "color": "Navy", "plan_kg": 9732.0, "forecast_kg": 10151.0, "stock_kg": 8344.0, "safe_kg": 10326.0, "goi_y": "THIẾU: đặt thêm khoảng 1,982 kg (đã gồm dự phòng)"}, {"style": "H038", "color": "Grey HTR", "plan_kg": 2325.0, "forecast_kg": 2313.0, "stock_kg": 1086.0, "safe_kg": 2353.0, "goi_y": "THIẾU: đặt thêm khoảng 1,267 kg (đã gồm dự phòng)"}, {"style": "H038", "color": "Black", "plan_kg": 8211.0, "forecast_kg": 8538.0, "stock_kg": 7603.0, "safe_kg": 8685.0, "goi_y": "THIẾU: đặt thêm khoảng 1,082 kg (đã gồm dự phòng)"}, {"style": "H038", "color": "Navy", "plan_kg": 7073.0, "forecast_kg": 7362.0, "stock_kg": 7536.0, "safe_kg": 7489.0, "goi_y": "ĐỦ: dư khoảng 174 kg, chưa cần đặt"}, {"style": "H051", "color": "Black", "plan_kg": 8999.0, "forecast_kg": 9440.0, "stock_kg": 11293.0, "safe_kg": 9602.0, "goi_y": "ĐỦ: dư khoảng 1,853 kg, chưa cần đặt"}]};
+function showForecast(){
+ let dg=document.getElementById('fcdg');if(!dg){dg=document.createElement('dialog');dg.id='fcdg';dg.className='wide';document.body.appendChild(dg)}
+ const n=v=>Math.round(v).toLocaleString('en-US'),max=Math.max(...FORECAST.rows.map(r=>Math.max(r.forecast_kg,r.stock_kg))),
+  bar=(v,c)=>`<div style="height:7px;margin:2px 0;border-radius:4px;background:${c};width:${v/max*100}%"></div>`;
+ dg.innerHTML=`<h2 style="font-size:20px">Dự báo vải 27SS</h2><p><b>Dữ liệu giả lập, không phải số liệu trên web.</b> Mô hình: ${esc(FORECAST.model)}, dự phòng ${(FORECAST.margin*100).toFixed(1)}%.</p>
+ <div class="tw" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Mã hàng</th><th>Màu</th><th>Dự báo (kg)</th><th>Tồn (kg)</th><th style="min-width:140px">Dự báo / Tồn</th><th>Gợi ý</th></tr></thead><tbody>${FORECAST.rows.map(r=>`<tr><td>${esc(r.style)}</td><td>${esc(r.color)}</td><td>${n(r.forecast_kg)}</td><td>${n(r.stock_kg)}</td><td>${bar(r.forecast_kg,'#e3ad4c')}${bar(r.stock_kg,'#8fb0ee')}</td><td>${esc(r.goi_y)}</td></tr>`).join('')}</tbody></table></div>
+ <p><button class="btn p" type="button" id="fcx">Close</button></p>`;
+ dg.querySelector('#fcx').onclick=()=>dg.close();dg.showModal()}
+document.getElementById('fc').onclick=showForecast;
 function cgRecalc(){
  const R=DATA['Color Greige'].rows,nm=r=>r[1]!=null&&r[1]!=='',lb=n=>R.findIndex(r=>r[0]==n&&!nm(r));
  const i0=lb('TOTAL COLOR (YDS)'),i1=lb('TOTAL COLOR (PCS)'),i2=lb('TOTAL ORDER (YDS)');if(i0<0||i1<0||i2<0)return;
@@ -919,7 +952,7 @@ const PAGE_SUB={'Dashboard':'Fabric & order overview','Color Breakdown':'Quantit
 function pageSub(){return page=='Home'?'27SS & 27FW · Season overview':season+' season · '+(PAGE_SUB[page]||page)}
 function go(p){if(p[0]=='_')return;p=p.replace('F055','H038').replace('F060','H051');page=p;q=sf='';$('#nav').classList.remove('open');render()}
 /* ===== Router: choose the page to draw ===== */
-function render(){fwObs.disconnect();recalcAll();nav();{const xe=document.getElementById('xx');if(xe)xe.hidden=!(/ Summary$/.test(page)&&PG[page])}const a=$('#act');a.innerHTML='';
+function render(){fwObs.disconnect();if(!/^(Dashboard|Order Status|Color Greige)$/.test(page))recalcAll();nav();{const xe=document.getElementById('xx');if(xe)xe.hidden=!(/ Summary$/.test(page)&&PG[page])}const a=$('#act');a.innerHTML='';
  if(page=='Home')home();else if(page=='Dashboard')dash();else if(CBP[page])cb();else if(page=='Fabric Balance')fb();else if(page=='Price')price();else if(page=='Order Status'||page=='Color Greige')gp();else if(page=='Shipment')shPage();else if(PG[page])sheet();else{$('#pt').textContent=page;$('#ps').textContent=pageSub();$('#v').innerHTML=`<div class="card empty"><h2>${page} is next in the port</h2><p>This page keeps the same data and actions as the Excel sheet. Layout follows the cards on Dashboard and Order Status.</p></div>`};fwApply();fwWatch()}
 const Y={"AD&EH":[0,0],"B&F":[0,0],"C&G":[0,0],"D (#54)":[0,0]},z=v=>v?f(v):'-';
 const ICO={home:'M3 11l9-7 9 7M5.5 9.5V20H10v-6h4v6h4.5V9.5',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',bars:'M5 20V10M12 20V4M19 20v-7',clip:'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h6',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',box:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',pal:'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4-10-9-10z',db:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6',tag:'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',truck:'M2 6h11v10H2zM13 9h4l4 4v3h-8zM6 19h.01M17 19h.01',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
@@ -1610,7 +1643,7 @@ async function start(){
   badge('ok','Loaded '+hhmm());wire()}
 function wire(){
   if(wire.done)return;wire.done=1;verStart();presStart();
-  ['click','change','input','keyup'].forEach(t=>document.addEventListener(t,soon,true));
+  ['click','change','input','keyup'].forEach(t=>document.addEventListener(t,e=>{if(!(e.target.closest&&e.target.closest('#navmain a')))soon()},true));
   setInterval(()=>{if(!document.hidden)flush()},5000);
   window.addEventListener('beforeunload',e=>{if(saving||failed||timer||halted){e.preventDefault();e.returnValue=''}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
